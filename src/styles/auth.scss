@@ -1,0 +1,82 @@
+@use './variables.scss' as *;
+
+.auth-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background-color: $background-color;
+  background-image: linear-gradient(180deg, #1f1f1f 0%, $background-color 100%);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 420px;
+  background-color: $background-color;
+  border: 1px solid #2a2a2a;
+  border-radius: 12px;
+  padding: 32px;
+  color: $text-primary-color;
+
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin: 0 0 8px;
+  }
+
+  p {
+    color: $text-secondary-color;
+    line-height: 1.5;
+  }
+
+  a {
+    color: $text-primary-color;
+    text-decoration: underline;
+  }
+
+  .auth-alt {
+    margin-top: 20px;
+    font-size: 0.9rem;
+  }
+
+  .auth-actions {
+    margin: 24px 0 8px;
+  }
+
+  .ant-form-item-label > label {
+    color: $text-secondary-color !important;
+  }
+
+  .ant-input,
+  .ant-input-affix-wrapper {
+    background-color: #1f1f1f !important;
+    border-color: #333 !important;
+    color: $text-primary-color !important;
+  }
+
+  .ant-input::placeholder {
+    color: #747474 !important;
+  }
+}
+
+.auth-error {
+  color: #f15e6c !important;
+  font-weight: 600;
+}
+
+.auth-profile {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 20px 0 8px;
+
+  dt {
+    color: $text-secondary-color;
+  }
+
+  dd {
+    margin: 0;
+    color: $text-primary-color;
+  }
+}

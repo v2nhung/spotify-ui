@@ -1,3 +1,4 @@
+import { auth } from './auth';
 import { home } from './home';
 import { album } from './album';
 import { order } from './order';
@@ -11,6 +12,7 @@ import { navigation } from './navigation';
 import { playingBar } from './playingBar';
 
 export {
+  auth,
   home,
   album,
   order,
