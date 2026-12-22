@@ -1,50 +1,41 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 
-// Utils
-import axios from '../../axios';
-import login from '../../utils/spotify/login';
-
-// Services
-import { authService } from '../../services/auth';
+// Auth
+import { beginLogin } from '../../auth/keycloak';
+import { accountActions } from './account';
 
 // Interfaces
+import type { AppUser } from '../../interfaces/appUser';
 import type { User } from '../../interfaces/user';
-import { getFromLocalStorageWithExpiry } from '../../utils/localstorage';
+
+// Legacy UI reads `state.auth.user` (Spotify-shaped User). Keycloak is the source of truth
+// via the `account` slice, so mirror its user into this slice as a compatibility adapter.
+const toLegacyUser = (user: AppUser): User => ({
+  id: user.id,
+  display_name: user.fullName || user.username,
+  email: user.email,
+});
 
 const initialState: { token?: string; playerLoaded: boolean; user?: User; requesting: boolean } = {
   user: undefined,
-  requesting: true,
+  requesting: false,
   playerLoaded: false,
-  token: getFromLocalStorageWithExpiry('access_token') || undefined,
+  token: undefined,
 };
 
 export const loginToSpotify = createAsyncThunk<{ token?: string; loaded: boolean }>(
   'auth/loginToSpotify',
-  async (_, thunkAPI) => {
-    const userToken: string | undefined = getFromLocalStorageWithExpiry('access_token') as string;
-
-    if (userToken) {
-      axios.defaults.headers.common['Authorization'] = 'Bearer ' + userToken;
-      thunkAPI.dispatch(fetchUser());
-      return { token: userToken, loaded: false };
-    }
-
-    let [requestedToken, requestUser] = await login.getToken();
-    if (requestUser) thunkAPI.dispatch(fetchUser());
-
-    if (!requestedToken) {
-      login.logInWithSpotify();
-    } else {
-      axios.defaults.headers.common['Authorization'] = 'Bearer ' + requestedToken;
-    }
-
-    return { token: requestedToken, loaded: true };
+  async () => {
+    const returnTo = `${window.location.pathname}${window.location.search}`;
+    await beginLogin(returnTo);
+    return { token: undefined, loaded: true };
   }
 );
 
-export const fetchUser = createAsyncThunk('auth/fetchUser', async () => {
-  const response = await authService.fetchUser();
-  return response.data;
+export const fetchUser = createAsyncThunk('auth/fetchUser', async (_, thunkAPI) => {
+  const state = thunkAPI.getState() as { account?: { user?: AppUser } };
+  const accountUser = state.account?.user;
+  return accountUser ? toLegacyUser(accountUser) : undefined;
 });
 
 const authSlice = createSlice({
@@ -62,14 +53,31 @@ const authSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    builder.addCase(loginToSpotify.fulfilled, (state, action) => {
-      state.token = action.payload.token;
-      state.requesting = !action.payload.loaded;
-    });
-    builder.addCase(fetchUser.fulfilled, (state, action) => {
-      state.user = action.payload;
-      state.requesting = false;
-    });
+    builder
+      .addCase(accountActions.initializeAuth.fulfilled, (state, action) => {
+        state.user = action.payload.user ? toLegacyUser(action.payload.user) : undefined;
+        state.token = action.payload.token;
+      })
+      .addCase(accountActions.completeLogin.fulfilled, (state, action) => {
+        state.user = toLegacyUser(action.payload.user);
+        state.token = action.payload.token;
+      })
+      .addCase(accountActions.refreshAccessToken.fulfilled, (state, action) => {
+        if (action.payload.token) state.token = action.payload.token;
+        if (action.payload.user) state.user = toLegacyUser(action.payload.user);
+      })
+      .addCase(accountActions.logout.fulfilled, (state) => {
+        state.user = undefined;
+        state.token = undefined;
+      })
+      .addCase(accountActions.logoutLocal.fulfilled, (state) => {
+        state.user = undefined;
+        state.token = undefined;
+      })
+      .addCase(accountActions.clearSession, (state) => {
+        state.user = undefined;
+        state.token = undefined;
+      });
   },
 });
 

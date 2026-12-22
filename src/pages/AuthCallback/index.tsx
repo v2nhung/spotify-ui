@@ -16,7 +16,6 @@ const AuthCallback: FC = memo(() => {
     handled.current = true;
 
     const { code, state, error } = parseCallbackParams();
-    const returnTo = pkceSession.getReturnTo();
 
     if (error || !code) {
       navigate(`/login?error=${encodeURIComponent(error || 'missing_code')}`, { replace: true });
@@ -29,6 +28,10 @@ const AuthCallback: FC = memo(() => {
     }
 
     window.history.replaceState({}, document.title, window.location.pathname);
+
+    const savedReturnTo = pkceSession.getReturnTo();
+    const returnTo =
+      savedReturnTo.startsWith('/') && !savedReturnTo.startsWith('//') ? savedReturnTo : '/';
 
     dispatch(accountActions.completeLogin(code))
       .unwrap()

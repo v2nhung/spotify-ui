@@ -1,4 +1,4 @@
-import axios from '../axios';
+import { mediaHttp as axios } from './http';
 import type { Pagination } from '../interfaces/api';
 import { Device } from '../interfaces/devices';
 import type { PlayHistoryObject } from '../interfaces/player';

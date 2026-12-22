@@ -1,5 +1,5 @@
 import Axios from 'axios';
-import type { InternalAxiosRequestConfig } from 'axios';
+import type { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
 import { config } from '../config';
 
@@ -18,41 +18,56 @@ export const setRefreshHandler = (handler: RefreshHandler) => {
   refreshHandler = handler;
 };
 
-const http = Axios.create({ baseURL: config.apiBaseUrl });
-
-http.interceptors.request.use((requestConfig) => {
-  const token = accessTokenProvider();
-  if (token) {
-    requestConfig.headers.Authorization = `Bearer ${token}`;
-  }
-  return requestConfig;
-});
-
 let refreshPromise: Promise<string | undefined> | null = null;
 
-http.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const original = error?.config as RetryableConfig | undefined;
+// Every service client shares the same auth pipeline: attach the Keycloak access token on
+// each request, and on a 401 refresh once (deduplicated) and replay the original request.
+const createHttpClient = (baseURL: string): AxiosInstance => {
+  const instance = Axios.create({ baseURL });
 
-    if (error?.response?.status === 401 && original && !original.__isRetry && refreshHandler) {
-      original.__isRetry = true;
-
-      if (!refreshPromise) {
-        refreshPromise = refreshHandler().finally(() => {
-          refreshPromise = null;
-        });
-      }
-
-      const token = await refreshPromise.catch(() => undefined);
-      if (token) {
-        original.headers.Authorization = `Bearer ${token}`;
-        return http(original);
-      }
+  instance.interceptors.request.use((requestConfig) => {
+    const token = accessTokenProvider();
+    if (token) {
+      requestConfig.headers.Authorization = `Bearer ${token}`;
     }
+    return requestConfig;
+  });
 
-    return Promise.reject(error);
-  }
-);
+  instance.interceptors.response.use(
+    (response) => response,
+    async (error) => {
+      const original = error?.config as RetryableConfig | undefined;
+
+      if (error?.response?.status === 401 && original && !original.__isRetry && refreshHandler) {
+        original.__isRetry = true;
+
+        if (!refreshPromise) {
+          refreshPromise = refreshHandler().finally(() => {
+            refreshPromise = null;
+          });
+        }
+
+        const token = await refreshPromise.catch(() => undefined);
+        if (token) {
+          original.headers.Authorization = `Bearer ${token}`;
+          return instance(original);
+        }
+      }
+
+      return Promise.reject(error);
+    }
+  );
+
+  return instance;
+};
+
+// Service-scoped clients, all routed through the API gateway.
+export const userHttp = createHttpClient(config.endpoints.user);
+export const mediaHttp = createHttpClient(config.endpoints.media);
+export const paymentHttp = createHttpClient(config.endpoints.payment);
+export const notificationHttp = createHttpClient(config.endpoints.notification);
+
+// Default client kept for backward compatibility (existing `services/*.ts` imports).
+const http = createHttpClient(config.endpoints.user);
 
 export default http;

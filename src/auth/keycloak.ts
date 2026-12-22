@@ -1,6 +1,6 @@
 import { config } from '../config';
 
-const realmBase = `${config.keycloakUrl}/realms/${config.keycloakRealm}/protocol/openid-connect`;
+const realmBase = `${config.keycloak.url}/realms/${config.keycloak.realm}/protocol/openid-connect`;
 
 const SESSION_KEYS = {
   verifier: 'kc_code_verifier',
@@ -59,7 +59,7 @@ const postToken = async (body: URLSearchParams): Promise<TokenResponse> => {
   return (await response.json()) as TokenResponse;
 };
 
-export const beginLogin = async (returnTo = '/profile') => {
+export const beginLogin = async (returnTo = '/') => {
   const verifier = randomString(64);
   const challenge = toBase64Url(await sha256(verifier));
   const state = randomString(32);
@@ -69,7 +69,7 @@ export const beginLogin = async (returnTo = '/profile') => {
   sessionStorage.setItem(SESSION_KEYS.returnTo, returnTo);
 
   const params = new URLSearchParams({
-    client_id: config.keycloakClientId,
+    client_id: config.keycloak.clientId,
     redirect_uri: config.authRedirectUri,
     response_type: 'code',
     scope: 'openid profile email',
@@ -89,7 +89,7 @@ export const exchangeCode = async (code: string): Promise<TokenResponse> => {
 
   const body = new URLSearchParams({
     grant_type: 'authorization_code',
-    client_id: config.keycloakClientId,
+    client_id: config.keycloak.clientId,
     redirect_uri: config.authRedirectUri,
     code,
     code_verifier: verifier,
@@ -101,7 +101,7 @@ export const exchangeCode = async (code: string): Promise<TokenResponse> => {
 export const refreshToken = async (refresh: string): Promise<TokenResponse> => {
   const body = new URLSearchParams({
     grant_type: 'refresh_token',
-    client_id: config.keycloakClientId,
+    client_id: config.keycloak.clientId,
     refresh_token: refresh,
   });
 
@@ -112,7 +112,7 @@ export const endSession = (idTokenOverride?: string | null) => {
   const idToken = idTokenOverride || sessionStorage.getItem(SESSION_KEYS.idToken);
 
   const params = new URLSearchParams({
-    client_id: config.keycloakClientId,
+    client_id: config.keycloak.clientId,
     post_logout_redirect_uri: `${window.location.origin}/login`,
   });
 
@@ -139,7 +139,7 @@ export const validateState = (state: string | null) => {
 };
 
 export const pkceSession = {
-  getReturnTo: () => sessionStorage.getItem(SESSION_KEYS.returnTo) || '/profile',
+  getReturnTo: () => sessionStorage.getItem(SESSION_KEYS.returnTo) || '/',
   getIdToken: () => sessionStorage.getItem(SESSION_KEYS.idToken),
   saveIdToken: (idToken?: string) => {
     if (idToken) {

@@ -2,7 +2,7 @@ import { FC, memo } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 
-import { beginLogin, pkceSession } from '../../auth/keycloak';
+import { beginLogin } from '../../auth/keycloak';
 import { WhiteButton } from '../../components/Button';
 import { useAppSelector } from '../../store/store';
 
@@ -10,8 +10,9 @@ const Login: FC = memo(() => {
   const [t] = useTranslation(['auth']);
   const location = useLocation();
   const user = useAppSelector((state) => state.account.user);
-  const returnTo = pkceSession.getReturnTo();
   const error = new URLSearchParams(location.search).get('error');
+  const from = (location.state as { from?: string } | null)?.from;
+  const returnTo = from && from.startsWith('/') && !from.startsWith('//') ? from : '/';
 
   if (user) {
     return <Navigate to={returnTo} replace />;

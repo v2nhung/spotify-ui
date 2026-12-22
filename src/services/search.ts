@@ -1,4 +1,4 @@
-import axios from '../axios';
+import { mediaHttp as axios } from './http';
 
 import type { Track } from '../interfaces/track';
 import type { Album } from '../interfaces/albums';
