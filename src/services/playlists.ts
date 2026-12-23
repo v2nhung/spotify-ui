@@ -1,9 +1,12 @@
-import { mediaHttp as axios } from './http';
+import axios from './http';
+import { config } from '../config';
 
 // Interfaces
 import type { Track } from '../interfaces/track';
 import type { Playlist, PlaylistItem } from '../interfaces/playlists';
 import type { Pagination, PaginationQueryParams } from '../interfaces/api';
+
+const MEDIA = config.apiPaths.media;
 
 // Feb 2026 renamed the playlist object's track-count field `tracks` → `items` (both carry
 // `.total`). Backfill `tracks` from `items` so every component that reads `playlist.tracks.total`
@@ -18,7 +21,7 @@ const normalizePlaylist = (p: any) => {
  * @param playlistId The Spotify ID for the playlist.
  */
 const getPlaylist = async (playlistId: string) => {
-  const response = await axios.get<Playlist>(`/playlists/${playlistId}`);
+  const response = await axios.get<Playlist>(`${MEDIA}/playlists/${playlistId}`);
   normalizePlaylist(response.data);
   return response;
 };
@@ -34,7 +37,7 @@ const getPlaylistItems = async (
   playlistId: string,
   params: GetPlaylistItemsParams = { limit: 50 }
 ) => {
-  const response = await axios.get<Pagination<PlaylistItem>>(`/playlists/${playlistId}/items`, {
+  const response = await axios.get<Pagination<PlaylistItem>>(`${MEDIA}/playlists/${playlistId}/items`, {
     params,
   });
   // Feb 2026 renamed `/tracks` → `/items` and each entry's `track` field → `item`.
@@ -51,7 +54,7 @@ const getPlaylistItems = async (
  * @description Get a list of the playlists owned or followed by the current Spotify user.
  */
 const getMyPlaylists = async (params: PaginationQueryParams = {}) => {
-  const response = await axios.get<Pagination<Playlist>>('/me/playlists', { params });
+  const response = await axios.get<Pagination<Playlist>>(MEDIA + '/me/playlists', { params });
   response.data?.items?.forEach(normalizePlaylist);
   return response;
 };
@@ -82,7 +85,7 @@ const getFeaturedPlaylists = async (_params: GetFeaturedPlaylistsParams = {}) =>
  * @description Add one or more items to a user's playlist.
  */
 const addPlaylistItems = async (playlistId: string, uris: string[], snapshot_id: string) => {
-  return axios.post(`/playlists/${playlistId}/items`, {
+  return axios.post(`${MEDIA}/playlists/${playlistId}/items`, {
     uris,
     snapshot_id,
   });
@@ -92,7 +95,7 @@ const addPlaylistItems = async (playlistId: string, uris: string[], snapshot_id:
  * @description Remove one or more items from a user's playlist.
  */
 const removePlaylistItems = async (playlistId: string, uris: string[], snapshot_id: string) => {
-  return axios.delete(`/playlists/${playlistId}/items`, {
+  return axios.delete(`${MEDIA}/playlists/${playlistId}/items`, {
     data: {
       items: uris.map((uri) => ({ uri })),
       snapshot_id,
@@ -112,7 +115,7 @@ const reorderPlaylistItems = async (
   snapshotId: string
 ) => {
   return axios.put(
-    `/playlists/${playlistId}/items`,
+    `${MEDIA}/playlists/${playlistId}/items`,
     {
       range_start: rangeStart,
       insert_before: insertBefore,
@@ -135,7 +138,7 @@ const changePlaylistDetails = async (
     description?: string;
   }
 ) => {
-  return axios.put(`/playlists/${playlistId}`, data);
+  return axios.put(`${MEDIA}/playlists/${playlistId}`, data);
 };
 
 /**
@@ -143,7 +146,7 @@ const changePlaylistDetails = async (
  * @body Base64 encoded JPEG image data, maximum payload size is 256 KB.
  */
 const changePlaylistImage = async (playlistId: string, image: string, content: string) => {
-  return axios.put(`/playlists/${playlistId}/images`, image, {
+  return axios.put(`${MEDIA}/playlists/${playlistId}/images`, image, {
     headers: { 'Content-Type': content },
   });
 };
@@ -161,7 +164,7 @@ const createPlaylist = async (
   }
 ) => {
   // Feb 2026 removed `POST /users/{id}/playlists`; only the current user's `/me/playlists` works.
-  return axios.post<Playlist>(`/me/playlists`, data);
+  return axios.post<Playlist>(`${MEDIA}/me/playlists`, data);
 };
 
 /**
@@ -176,7 +179,7 @@ const getRecommendations = async (params: {
   // `/recommendations` was removed (Nov 2024 / Feb 2026) with no public replacement.
   // Repurpose with the user's short-term top tracks so the "recommended" row stays
   // populated. Seeds are ignored; the response is reshaped to the legacy `{ tracks }`.
-  const response = await axios.get<Pagination<Track>>('/me/top/tracks', {
+  const response = await axios.get<Pagination<Track>>(MEDIA + '/me/top/tracks', {
     params: { limit: params.limit ?? 25, time_range: 'short_term' },
   });
   return { ...response, data: { tracks: response.data.items } };
@@ -194,7 +197,7 @@ const getPlaylists = async (
 ) => {
   // Feb 2026 removed `/users/{id}/playlists` (other users). Only the current user's
   // playlists are available now, so this returns `/me/playlists` regardless of `_userId`.
-  const response = await axios.get<Pagination<Playlist>>(`/me/playlists`, { params });
+  const response = await axios.get<Pagination<Playlist>>(`${MEDIA}/me/playlists`, { params });
   response.data?.items?.forEach(normalizePlaylist);
   return response;
 };

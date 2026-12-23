@@ -1,4 +1,5 @@
-import axios from '../axios';
+import axios from './http';
+import { config } from '../config';
 
 import type { Track } from '../interfaces/track';
 import type { Artist } from '../interfaces/artist';
@@ -6,6 +7,8 @@ import type { Pagination, PaginationQueryParams } from '../interfaces/api';
 import { Episode } from '../interfaces/episode';
 import { User } from '../interfaces/user';
 import { PlaylistItem } from '../interfaces/playlists';
+
+const USERS = config.apiPaths.users;
 
 interface FetchTopItemsParams extends PaginationQueryParams {
   /** @description Over what time frame the affinities are computed. Valid values: long_term (calculated from ~1 year of data and including all new data as it becomes available), medium_term (approximately last 6 months), short_term (approximately last 4 weeks). Default: medium_term */
@@ -20,32 +23,32 @@ type LibraryType = 'track' | 'album' | 'artist' | 'playlist' | 'user' | 'episode
 
 const toUris = (ids: string[], type: LibraryType) => ids.map((id) => `spotify:${type}:${id}`);
 
-const saveToLibrary = (uris: string[]) => axios.put('/me/library', { uris });
+const saveToLibrary = (uris: string[]) => axios.put(USERS + '/me/library', { uris });
 
-const removeFromLibrary = (uris: string[]) => axios.delete('/me/library', { data: { uris } });
+const removeFromLibrary = (uris: string[]) => axios.delete(USERS + '/me/library', { data: { uris } });
 
 const libraryContains = (uris: string[]) =>
-  axios.get<boolean[]>('/me/library/contains', { params: { uris: uris.join(',') } });
+  axios.get<boolean[]>(USERS + '/me/library/contains', { params: { uris: uris.join(',') } });
 
 /**
  * @description Get the current user's top  tracks based on calculated affinity.
  */
 const fetchTopTracks = async (params: FetchTopItemsParams) => {
-  return await axios.get<Pagination<Track>>(`/me/top/tracks`, { params });
+  return await axios.get<Pagination<Track>>(`${USERS}/me/top/tracks`, { params });
 };
 
 /**
  * @description Get the current user's top artists based on calculated affinity.
  */
 const fetchTopArtists = async (params: FetchTopItemsParams) => {
-  return await axios.get<Pagination<Artist>>(`/me/top/artists`, { params });
+  return await axios.get<Pagination<Artist>>(`${USERS}/me/top/artists`, { params });
 };
 
 /**
  * @description Get the current user's followed artists.
  */
 const fetchFollowedArtists = async (params: PaginationQueryParams = {}) => {
-  return await axios.get<{ artists: Pagination<Artist> }>(`/me/following`, {
+  return await axios.get<{ artists: Pagination<Artist> }>(`${USERS}/me/following`, {
     params: { ...params, type: 'artist' },
   });
 };
@@ -55,7 +58,7 @@ const fetchFollowedArtists = async (params: PaginationQueryParams = {}) => {
  */
 const fetchQueue = async () => {
   return await axios.get<{ currently_playing: Track | Episode; queue: (Track | Episode)[] }>(
-    `/me/player/queue`
+    `${USERS}/me/player/queue`
   );
 };
 
@@ -112,7 +115,7 @@ const getUser = async (id: string) => {
   // the playlist owner lookup don't reject their `Promise.all` — they fall back to the
   // playlist's embedded `owner` object instead.
   return await axios
-    .get<User>(`/users/${id}`)
+    .get<User>(`${USERS}/users/${id}`)
     .catch(() => ({ data: null as unknown as User }));
 };
 
@@ -162,7 +165,7 @@ const unfollowUsers = async (ids: string[]) => {
  * @description Get a list of the songs saved in the current Spotify user's 'Your Music' library.
  */
 const getSavedTracks = async (params: PaginationQueryParams = {}) => {
-  return await axios.get<Pagination<PlaylistItem>>(`/me/tracks`, { params });
+  return await axios.get<Pagination<PlaylistItem>>(`${USERS}/me/tracks`, { params });
 };
 
 export const userService = {

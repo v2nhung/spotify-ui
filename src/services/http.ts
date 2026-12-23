@@ -10,12 +10,12 @@ type RetryableConfig = InternalAxiosRequestConfig & { __isRetry?: boolean };
 let accessTokenProvider: TokenProvider = () => undefined;
 let refreshHandler: RefreshHandler | undefined;
 
-export const setAccessTokenProvider = (provider: TokenProvider) => {
-  accessTokenProvider = provider;
-};
-
-export const setRefreshHandler = (handler: RefreshHandler) => {
-  refreshHandler = handler;
+export const configureHttp = (
+  getAccessToken: TokenProvider,
+  refreshAccessToken: RefreshHandler
+) => {
+  accessTokenProvider = getAccessToken;
+  refreshHandler = refreshAccessToken;
 };
 
 let refreshPromise: Promise<string | undefined> | null = null;
@@ -61,13 +61,8 @@ const createHttpClient = (baseURL: string): AxiosInstance => {
   return instance;
 };
 
-// Service-scoped clients, all routed through the API gateway.
-export const userHttp = createHttpClient(config.endpoints.user);
-export const mediaHttp = createHttpClient(config.endpoints.media);
-export const paymentHttp = createHttpClient(config.endpoints.payment);
-export const notificationHttp = createHttpClient(config.endpoints.notification);
-
-// Default client kept for backward compatibility (existing `services/*.ts` imports).
-const http = createHttpClient(config.endpoints.user);
+// Single client for all backend traffic. Services pass the gateway route prefix explicitly
+// (`/api/users/...` or `/api/media/...`); the gateway strips it and forwards to the service.
+const http = createHttpClient(config.apiGatewayUrl);
 
 export default http;

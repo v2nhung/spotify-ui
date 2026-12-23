@@ -1,21 +1,24 @@
-import { mediaHttp as axios } from './http';
+import axios from './http';
+import { config } from '../config';
 
 import type { Track } from '../interfaces/track';
 import type { Album } from '../interfaces/albums';
 import type { Artist } from '../interfaces/artist';
 import type { Pagination } from '../interfaces/api';
 
+const MEDIA = config.apiPaths.media;
+
 /**
  * @description Get Spotify catalog information for a single artist identified by their unique Spotify ID.
  */
-const fetchArtist = (id: string) => axios.get<Artist>(`/artists/${id}`);
+const fetchArtist = (id: string) => axios.get<Artist>(`${MEDIA}/artists/${id}`);
 
 /**
  * @description Get Spotify catalog information for several artists based on their Spotify IDs.
  */
 const fetchArtists = async (ids: string[]) => {
   // Feb 2026 removed the batch `/artists?ids=` endpoint; fetch each artist individually.
-  const responses = await Promise.all(ids.map((id) => axios.get<Artist>(`/artists/${id}`)));
+  const responses = await Promise.all(ids.map((id) => axios.get<Artist>(`${MEDIA}/artists/${id}`)));
   return { ...responses[0], data: { artists: responses.map((r) => r.data) } };
 };
 
@@ -37,7 +40,7 @@ const fetchArtistAlbums = (
 ) =>
   // Feb 2026 reduced this endpoint's max `limit` from 50 to 10 (returns 400 "Invalid limit"
   // otherwise). Clamp here so every caller is safe.
-  axios.get<Pagination<Album>>(`/artists/${id}/albums`, {
+  axios.get<Pagination<Album>>(`${MEDIA}/artists/${id}/albums`, {
     params: { ...params, limit: Math.min(params.limit ?? 10, 10) },
   });
 

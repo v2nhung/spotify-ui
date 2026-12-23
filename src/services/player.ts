@@ -1,7 +1,10 @@
-import { mediaHttp as axios } from './http';
+import axios from './http';
+import { config } from '../config';
 import type { Pagination } from '../interfaces/api';
 import { Device } from '../interfaces/devices';
 import type { PlayHistoryObject } from '../interfaces/player';
+
+const MEDIA = config.apiPaths.media;
 
 // The device playback commands should target — the Web Playback SDK device by default, or
 // whatever device the user explicitly transfers to. Sending `device_id` on `play` means we
@@ -46,7 +49,7 @@ const deviceParams = () => {
 // (falling back to the cached id). Updates the cache so subsequent calls hit the fast path.
 const resolveLiveDeviceId = async (): Promise<string | null> => {
   try {
-    const { data } = await axios.get<{ devices: Device[] }>('/me/player/devices');
+    const { data } = await axios.get<{ devices: Device[] }>(MEDIA + '/me/player/devices');
     const match =
       (playbackDeviceName && data.devices.find((d) => d.name === playbackDeviceName)) ||
       data.devices.find((d) => d.id === currentDeviceId());
@@ -64,7 +67,7 @@ const resolveLiveDeviceId = async (): Promise<string | null> => {
  * @description Get information about the user’s current playback state, including track or episode, progress, and active device.
  */
 const fetchPlaybackState = async () => {
-  const response = await axios.get('/me/player');
+  const response = await axios.get(MEDIA + '/me/player');
   return response.data;
 };
 
@@ -77,14 +80,14 @@ const transferPlayback = async (deviceId: string) => {
   // Remember the target before the request: even if this transfer 404s due to the
   // registration race, subsequent `startPlayback` calls carry `device_id` and recover.
   setPlaybackDevice(deviceId);
-  await axios.put('/me/player', { device_ids: [deviceId] });
+  await axios.put(MEDIA + '/me/player', { device_ids: [deviceId] });
 };
 
 /**
  * @description Get information about a user’s available Spotify Connect devices. Some device models are not supported and will not be listed in the API response.
  */
 const getAvailableDevices = async () => {
-  const response = await axios.get<{ devices: Device[] }>('/me/player/devices');
+  const response = await axios.get<{ devices: Device[] }>(MEDIA + '/me/player/devices');
   return response.data;
 };
 
@@ -95,16 +98,16 @@ const startPlayback = async (
   body: { context_uri?: string; uris?: string[]; offset?: { position: number } } = {}
 ) => {
   try {
-    await axios.put('/me/player/play', body, { params: deviceParams() });
+    await axios.put(MEDIA + '/me/player/play', body, { params: deviceParams() });
   } catch (e: any) {
     // "Device not found" means the cached id is stale (the SDK reconnected with a new id) or
     // our device isn't active yet. Re-resolve the live device by name, transfer, and retry.
     if (e?.response?.status !== 404) throw e;
     const id = await resolveLiveDeviceId();
     if (!id) throw e;
-    await axios.put('/me/player', { device_ids: [id] }).catch(() => {});
+    await axios.put(MEDIA + '/me/player', { device_ids: [id] }).catch(() => {});
     await new Promise((resolve) => setTimeout(resolve, 700));
-    await axios.put('/me/player/play', body, { params: { device_id: id } });
+    await axios.put(MEDIA + '/me/player/play', body, { params: { device_id: id } });
   }
 };
 
@@ -128,28 +131,28 @@ const playerCommand = async (
  * @description Pause playback on the user's account. This API only works for users who have Spotify Premium.
  */
 const pausePlayback = async () => {
-  await playerCommand('put', '/me/player/pause');
+  await playerCommand('put', MEDIA + '/me/player/pause');
 };
 
 /**
  * @description Skip to the next track in the user’s queue. This API only works for users who have Spotify Premium.
  */
 const nextTrack = async () => {
-  await playerCommand('post', '/me/player/next');
+  await playerCommand('post', MEDIA + '/me/player/next');
 };
 
 /**
  * @description Skip to the previous track in the user’s queue. This API only works for users who have Spotify Premium.
  */
 const previousTrack = async () => {
-  await playerCommand('post', '/me/player/previous');
+  await playerCommand('post', MEDIA + '/me/player/previous');
 };
 
 /**
  * @description Seeks to the given position in the user’s currently playing track. This API only works for users who have Spotify Premium.
  */
 const seekToPosition = async (position_ms: number) => {
-  await playerCommand('put', '/me/player/seek', { position_ms });
+  await playerCommand('put', MEDIA + '/me/player/seek', { position_ms });
 };
 
 /**
@@ -157,7 +160,7 @@ const seekToPosition = async (position_ms: number) => {
  * @param state track, context, or off. track will repeat the current track. context will repeat the current context. off will turn repeat off.
  */
 const setRepeatMode = async (state: 'track' | 'context' | 'off') => {
-  await playerCommand('put', '/me/player/repeat', { state });
+  await playerCommand('put', MEDIA + '/me/player/repeat', { state });
 };
 
 /**
@@ -165,28 +168,28 @@ const setRepeatMode = async (state: 'track' | 'context' | 'off') => {
  * @param volume_percent The volume to set. Must be a value from 0 to 100 inclusive.
  */
 const setVolume = async (volume_percent: number) => {
-  await playerCommand('put', '/me/player/volume', { volume_percent });
+  await playerCommand('put', MEDIA + '/me/player/volume', { volume_percent });
 };
 
 /**
  * @description Toggle shuffle on or off for user’s playback. This API only works for users who have Spotify Premium.
  */
 const toggleShuffle = async (state: boolean) => {
-  await playerCommand('put', '/me/player/shuffle', { state });
+  await playerCommand('put', MEDIA + '/me/player/shuffle', { state });
 };
 
 /**
  * @description Add an item to the end of the user's current playback queue. This API only works for users who have Spotify Premium.
  */
 const addToQueue = async (uri: string) => {
-  await playerCommand('post', '/me/player/queue', { uri });
+  await playerCommand('post', MEDIA + '/me/player/queue', { uri });
 };
 
 /**
  * @description Get tracks from the current user's recently played tracks. Note: Currently doesn't support podcast episodes.
  */
 const getRecentlyPlayed = async (params: { limit?: number; after?: number; before?: number }) => {
-  const response = await axios.get<Pagination<PlayHistoryObject>>('/me/player/recently-played', {
+  const response = await axios.get<Pagination<PlayHistoryObject>>(MEDIA + '/me/player/recently-played', {
     params,
   });
   return response.data;

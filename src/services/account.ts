@@ -1,4 +1,7 @@
 import http from './http';
+import { config } from '../config';
+
+const USERS = config.apiPaths.users;
 
 export interface RegisterPayload {
   username: string;
@@ -17,6 +20,6 @@ export interface UserResponse {
 }
 
 const registerUser = (payload: RegisterPayload) =>
-  http.post<UserResponse>('/auth/register', payload);
+  http.post<UserResponse>(`${USERS}/auth/register`, payload);
 
 export const accountService = { registerUser };

@@ -15,7 +15,7 @@ import { TypedUseSelectorHook, useDispatch, useSelector } from 'react-redux';
 
 // Keycloak account session + backend transport wiring
 import accountReducer, { accountActions } from './slices/account';
-import { setAccessTokenProvider, setRefreshHandler } from '../services/http';
+import { configureHttp } from '../services/http';
 
 // RTK Query data layer
 import { api } from './api';
@@ -100,17 +100,19 @@ export const store = configureStore({
 // Enable refetchOnFocus / refetchOnReconnect behavior for RTK Query.
 setupListeners(store.dispatch);
 
-// Wire the Keycloak access token and refresh flow into the backend HTTP client.
-setAccessTokenProvider(() => store.getState().account.token);
-setRefreshHandler(async () => {
-  try {
-    const result = await store.dispatch(accountActions.refreshAccessToken()).unwrap();
-    return result.token;
-  } catch {
-    void store.dispatch(accountActions.logoutLocal());
-    return undefined;
+// Wire the Keycloak access token and refresh flow into the backend HTTP clients.
+configureHttp(
+  () => store.getState().account.token,
+  async () => {
+    try {
+      const result = await store.dispatch(accountActions.refreshAccessToken()).unwrap();
+      return result.token;
+    } catch {
+      void store.dispatch(accountActions.logoutLocal());
+      return undefined;
+    }
   }
-});
+);
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

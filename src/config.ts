@@ -14,11 +14,9 @@ const defaultOrigin =
 
 export const config = {
   apiGatewayUrl,
-  endpoints: {
-    user: `${apiGatewayUrl}/api/users`,
-    media: `${apiGatewayUrl}/api/media`,
-    payment: `${apiGatewayUrl}/api/payments`,
-    notification: `${apiGatewayUrl}/api/notifications`,
+  apiPaths: {
+    users: '/api/users',
+    media: '/api/media',
   },
   keycloak: {
     url: trimTrailingSlash(getEnv('REACT_APP_KEYCLOAK_URL') ?? 'http://localhost:7080'),
