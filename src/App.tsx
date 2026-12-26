@@ -8,6 +8,7 @@ import { FC, Suspense, lazy, memo, useCallback, useEffect, useMemo, useRef } fro
 // Components
 import { ConfigProvider } from 'antd';
 import { AppLayout } from './components/Layout';
+import { ToastProvider } from './components/Toast/toast';
 import {
   BrowserRouter as Router,
   Navigate,
@@ -54,7 +55,6 @@ const RecentlySearched = lazy(() => import('./pages/Search/RecentlySearched'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const AuthCallback = lazy(() => import('./pages/AuthCallback'));
-const AccountProfile = lazy(() => import('./pages/Profile'));
 
 window.addEventListener('resize', () => {
   const vh = window.innerWidth;
@@ -74,7 +74,8 @@ const AuthBootstrap: FC<{ children: ReactElement }> = ({ children }) => {
   return <Spinner loading={!initialized}>{children}</Spinner>;
 };
 
-const RequireAuth: FC<{ children: ReactElement }> = ({ children }) => {
+// Keep `/profile` as a convenience alias for the existing user profile page.
+const OwnProfileRedirect: FC = () => {
   const initialized = useAppSelector((state) => state.account.initialized);
   const user = useAppSelector((state) => state.account.user);
   const location = useLocation();
@@ -88,7 +89,7 @@ const RequireAuth: FC<{ children: ReactElement }> = ({ children }) => {
     return <Navigate to='/login' replace state={{ from: returnTo }} />;
   }
 
-  return children;
+  return <Navigate to={`/users/${user.id}`} replace />;
 };
 
 const RoutesComponent = memo(() => {
@@ -247,14 +248,7 @@ const RootComponent = () => {
             <Route path='/login' element={<Login />} />
             <Route path='/register' element={<Register />} />
             <Route path='/auth/callback' element={<AuthCallback />} />
-            <Route
-              path='/profile'
-              element={
-                <RequireAuth>
-                  <AccountProfile />
-                </RequireAuth>
-              }
-            />
+            <Route path='/profile' element={<OwnProfileRedirect />} />
             <Route
               path='/*'
               element={
@@ -273,11 +267,13 @@ const RootComponent = () => {
 function App() {
   return (
     <ConfigProvider theme={{ token: { fontFamily: 'SpotifyMixUI' } }}>
-      <Provider store={store}>
-        <PersistGate loading={null} persistor={persistor}>
-          <RootComponent />
-        </PersistGate>
-      </Provider>
+      <ToastProvider>
+        <Provider store={store}>
+          <PersistGate loading={null} persistor={persistor}>
+            <RootComponent />
+          </PersistGate>
+        </Provider>
+      </ToastProvider>
     </ConfigProvider>
   );
 }

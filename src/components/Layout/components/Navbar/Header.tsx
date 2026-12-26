@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { Popconfirm, Space } from 'antd';
+import { Dropdown, Popconfirm, Space } from 'antd';
 import { Link } from 'react-router-dom';
 import { CloseIcon } from '../../../Icons';
 import { WhiteButton } from '../../../Button';
@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 // Redux
 import { uiActions } from '../../../../store/slices/ui';
 import { loginToSpotify } from '../../../../store/slices/auth';
+import { accountActions } from '../../../../store/slices/account';
 import { useAppDispatch, useAppSelector } from '../../../../store/store';
 
 // Constants
@@ -46,7 +47,8 @@ const LoginButton = () => {
 
 const Header = ({ opacity }: { opacity: number; title?: string }) => {
   const isMobile = useIsMobile();
-  const { t } = useTranslation(['navbar']);
+  const dispatch = useAppDispatch();
+  const { t } = useTranslation(['navbar', 'profile', 'auth']);
 
   const user = useAppSelector(
     (state) => state.auth.user,
@@ -77,8 +79,30 @@ const Header = ({ opacity }: { opacity: number; title?: string }) => {
           </div> */}
 
           {user ? (
-            <div className='avatar-container'>
-              <Link to={`/users/${user!.id}`}>
+            <Dropdown
+              trigger={['click']}
+              placement='bottomRight'
+              menu={{
+                items: [
+                  {
+                    key: 'profile',
+                    label: <Link to={`/users/${user.id}`}>{t('Profile')}</Link>,
+                  },
+                  { type: 'divider' },
+                  {
+                    key: 'logout',
+                    label: t('Log out'),
+                    danger: true,
+                  },
+                ],
+                onClick: ({ key }) => {
+                  if (key === 'logout') {
+                    void dispatch(accountActions.logout());
+                  }
+                },
+              }}
+            >
+              <div className='avatar-container' style={{ cursor: 'pointer' }}>
                 <img
                   className='avatar'
                   id='user-avatar'
@@ -88,8 +112,8 @@ const Header = ({ opacity }: { opacity: number; title?: string }) => {
                     user?.images && user.images.length ? user.images[0].url : ARTISTS_DEFAULT_IMAGE
                   }
                 />
-              </Link>
-            </div>
+              </div>
+            </Dropdown>
           ) : (
             <LoginButton />
           )}

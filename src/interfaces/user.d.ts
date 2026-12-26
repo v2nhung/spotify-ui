@@ -1,5 +1,7 @@
 export interface User {
   display_name?: string;
+  username?: string;
+  fullName?: string;
   external_urls?: {
     spotify: string;
   };

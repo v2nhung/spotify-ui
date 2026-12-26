@@ -5,8 +5,13 @@ import { FC, memo } from 'react';
 import { ARTISTS_DEFAULT_IMAGE } from '../../../../constants/spotify';
 
 export const UserHeader: FC<{ color: string }> = memo((props) => {
-  const { t } = useTranslation(['profile']);
+  const { t } = useTranslation(['profile', 'auth']);
   const user = useAppSelector((state) => state.profile.user);
+  const accountUser = useAppSelector((state) => state.account.user);
+  const isOwnProfile = !!accountUser && accountUser.id === user?.id;
+  const username = (isOwnProfile ? accountUser?.username : user?.username) || undefined;
+  const fullName = (isOwnProfile ? accountUser?.fullName : user?.fullName) || undefined;
+  const email = (isOwnProfile ? accountUser?.email : user?.email) || undefined;
 
   return (
     <div className='profile-header'>
@@ -53,6 +58,21 @@ export const UserHeader: FC<{ color: string }> = memo((props) => {
             {user?.followers?.total != null ? (
               <span data-encore-id='text'>
                 {user.followers.total} {t('Followers')}
+              </span>
+            ) : null}
+            {username ? (
+              <span data-encore-id='text' style={{ marginRight: 16 }}>
+                {t('Username')}: {username}
+              </span>
+            ) : null}
+            {fullName ? (
+              <span data-encore-id='text' style={{ marginRight: 16 }}>
+                {t('Full name')}: {fullName}
+              </span>
+            ) : null}
+            {email ? (
+              <span data-encore-id='text' style={{ marginRight: 16 }}>
+                {t('Email')}: {email}
               </span>
             ) : null}
           </div>

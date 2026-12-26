@@ -1,4 +1,5 @@
-import ReactDOM from 'react-dom/client';
+import ReactDOM, { createRoot } from 'react-dom/client';
+import { unstableSetRender } from 'antd';
 import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
@@ -12,6 +13,22 @@ import es from 'javascript-time-ago/locale/es-AR';
 
 TimeAgo.addDefaultLocale(en);
 TimeAgo.addLocale(es);
+
+// Ant Design v5 static APIs (message, notification, Modal.confirm) render through a legacy
+// ReactDOM.render path that was removed in React 19, so toasts silently never appear.
+// Wire them to react-dom/client's createRoot (equivalent to @ant-design/v5-patch-for-react-19).
+type AntdRenderContainer = Element & { _reactRoot?: ReturnType<typeof createRoot> };
+
+unstableSetRender((node, container) => {
+  const renderContainer = container as AntdRenderContainer;
+  renderContainer._reactRoot ??= createRoot(renderContainer);
+  const rootInstance = renderContainer._reactRoot;
+  rootInstance.render(node);
+  return async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    rootInstance.unmount();
+  };
+});
 
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
 // NOTE: StrictMode is intentionally disabled. In dev it double-invokes every effect, which

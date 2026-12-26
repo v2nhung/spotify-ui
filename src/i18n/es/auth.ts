@@ -5,6 +5,10 @@ export const auth = {
   'Continue with your account to start listening.':
     'Continúa con tu cuenta para empezar a escuchar.',
   'Login failed. Please try again.': 'Error al iniciar sesión. Inténtalo de nuevo.',
+  'Login was cancelled or did not return a code.':
+    'El inicio de sesión se canceló o no devolvió un código.',
+  'Your login session expired. Please try again.':
+    'Tu sesión de inicio de sesión expiró. Inténtalo de nuevo.',
   'Create an account': 'Crear una cuenta',
   Register: 'Registrarse',
   'New here?': '¿Eres nuevo?',
@@ -15,5 +19,15 @@ export const auth = {
   'Full name': 'Nombre completo',
   'Account created. Please log in.': 'Cuenta creada. Por favor inicia sesión.',
   'Registration failed. Please try again.': 'Error en el registro. Inténtalo de nuevo.',
+  'Username is required.': 'El nombre de usuario es obligatorio.',
+  'Username cannot be blank.': 'El nombre de usuario no puede estar vacío.',
+  'Email is required.': 'El correo electrónico es obligatorio.',
+  'Email is invalid.': 'El correo electrónico no es válido.',
+  'Password is required.': 'La contraseña es obligatoria.',
+  'Password must be at least 8 characters.': 'La contraseña debe tener al menos 8 caracteres.',
+  'Username must be 3-50 characters.': 'El nombre de usuario debe tener entre 3 y 50 caracteres.',
+  'Email must be at most 100 characters.': 'El correo electrónico debe tener como máximo 100 caracteres.',
+  'Password must be at most 72 characters.': 'La contraseña debe tener como máximo 72 caracteres.',
+  'Full name must be at most 100 characters.': 'El nombre completo debe tener como máximo 100 caracteres.',
   'Your profile': 'Tu perfil',
 };

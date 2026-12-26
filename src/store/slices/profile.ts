@@ -115,7 +115,18 @@ const fetchUser = createAsyncThunk<[User, Playlist[], boolean], string>(
       // `/users/{id}` was removed Feb 2026. For the current user we already have the `/me`
       // profile in auth; for other users it returns null and the page degrades gracefully.
       user && user.id === id ? Promise.resolve({ data: user }) : userService.getUser(id),
-      playlistService.getPlaylists(id, { limit: 10 }),
+      playlistService.getPlaylists(id, { limit: 10 }).catch(() => {
+        return {
+          data: {
+            items: [],
+            total: 0,
+            limit: 0,
+            offset: 0,
+            next: null,
+            previous: null,
+          } as unknown as Pagination<Playlist>,
+        };
+      }),
       user && user.id === id
         ? userService.checkFollowingUsers([id]).catch(() => {
             return { data: [true] };

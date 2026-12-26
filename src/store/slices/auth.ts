@@ -12,6 +12,8 @@ import type { User } from '../../interfaces/user';
 // via the `account` slice, so mirror its user into this slice as a compatibility adapter.
 const toLegacyUser = (user: AppUser): User => ({
   id: user.id,
+  username: user.username,
+  fullName: user.fullName,
   display_name: user.fullName || user.username,
   email: user.email,
 });
