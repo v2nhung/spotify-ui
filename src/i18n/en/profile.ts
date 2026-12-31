@@ -6,4 +6,10 @@ export const profile = {
   'Public playlists': 'Public playlists',
   Profile: 'Profile',
   Followers: 'Followers',
+  'Change photo': 'Change photo',
+  'Uploading...': 'Uploading...',
+  'Avatar updated.': 'Avatar updated.',
+  'Please choose an image file.': 'Please choose an image file.',
+  'Image must be 5MB or smaller.': 'Image must be 5MB or smaller.',
+  'Failed to update avatar. Please try again.': 'Failed to update avatar. Please try again.',
 };

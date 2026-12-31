@@ -10,6 +10,9 @@ import {
 } from '../../auth/keycloak';
 import type { TokenResponse } from '../../auth/keycloak';
 import type { AppUser } from '../../interfaces/appUser';
+import { authService } from '../../services/auth';
+import { accountService } from '../../services/account';
+import { uploadService } from '../../services/uploads';
 
 interface AccountState {
   user?: AppUser;
@@ -30,14 +33,29 @@ const persist = (tokens: TokenResponse) => {
   pkceSession.saveIdToken(tokens.id_token);
 };
 
+// Coalesce concurrent refreshes (401 interceptor + expiry timer) because Keycloak rotates
+// refresh tokens: two parallel requests with the same token would make one fail.
+let refreshInFlight: Promise<TokenResponse> | null = null;
+
+const refreshStoredToken = async (): Promise<TokenResponse | undefined> => {
+  const storedRefreshToken = refreshTokenStorage.get();
+  if (!storedRefreshToken) return undefined;
+
+  if (!refreshInFlight) {
+    refreshInFlight = refreshToken(storedRefreshToken).finally(() => {
+      refreshInFlight = null;
+    });
+  }
+
+  return refreshInFlight;
+};
+
 export const initializeAuth = createAsyncThunk<{ user?: AppUser; token?: string }>(
   'account/initializeAuth',
   async () => {
-    const storedRefreshToken = refreshTokenStorage.get();
-    if (!storedRefreshToken) return {};
-
     try {
-      const tokens = await refreshToken(storedRefreshToken);
+      const tokens = await refreshStoredToken();
+      if (!tokens) return {};
       persist(tokens);
       return {
         user: decodeAppUser(tokens.access_token) ?? undefined,
@@ -70,15 +88,66 @@ export const completeLogin = createAsyncThunk<{ user: AppUser; token: string }, 
 export const refreshAccessToken = createAsyncThunk<{ user?: AppUser; token?: string }>(
   'account/refreshAccessToken',
   async () => {
-    const storedRefreshToken = refreshTokenStorage.get();
-    if (!storedRefreshToken) return {};
+    const tokens = await refreshStoredToken();
+    if (!tokens) return {};
 
-    const tokens = await refreshToken(storedRefreshToken);
     persist(tokens);
     return {
       user: decodeAppUser(tokens.access_token) ?? undefined,
       token: tokens.access_token,
     };
+  }
+);
+
+export const fetchCurrentUser = createAsyncThunk<AppUser>(
+  'account/fetchCurrentUser',
+  async () => {
+    const { data } = await authService.fetchCurrentUser();
+    return {
+      id: data.keycloakId,
+      username: data.username,
+      email: data.email,
+      fullName: data.fullName,
+      avatarUrl: data.avatarUrl,
+    };
+  }
+);
+
+export const updateAvatar = createAsyncThunk<AppUser, File>(
+  'account/updateAvatar',
+  async (file) => {
+    const uploadResponse = await uploadService.uploadFile(file, 'avatars');
+    const uploadData = uploadResponse.data;
+    if (uploadData?.success === false) {
+      throw new Error(uploadData.error || 'Upload file failed');
+    }
+
+    const objectKey = uploadData?.objectKey;
+    if (!objectKey) {
+      throw new Error('Upload file did not return an objectKey');
+    }
+
+    const userResponse = await accountService.updateMyAvatar(objectKey);
+    const updatedUser = userResponse.data;
+
+    return {
+      id: updatedUser.keycloakId,
+      username: updatedUser.username,
+      email: updatedUser.email,
+      fullName: updatedUser.fullName,
+      avatarUrl: updatedUser.avatarUrl ?? uploadData.url,
+    };
+  }
+);
+
+export const refreshAvatarUrl = createAsyncThunk<{ avatarUrl: string }>(
+  'account/refreshAvatarUrl',
+  async () => {
+    const { data } = await accountService.getAvatarPresignedUrl();
+    if (!data?.url) {
+      throw new Error('Presign response did not return a URL');
+    }
+    return { avatarUrl: data.url };
   }
 );
 
@@ -144,6 +213,21 @@ const accountSlice = createSlice({
           state.user = action.payload.user;
         }
       })
+      .addCase(refreshAccessToken.rejected, (state) => {
+        state.user = undefined;
+        state.token = undefined;
+      })
+      .addCase(fetchCurrentUser.fulfilled, (state, action) => {
+        state.user = state.user ? { ...state.user, ...action.payload } : action.payload;
+      })
+      .addCase(updateAvatar.fulfilled, (state, action) => {
+        state.user = state.user ? { ...state.user, ...action.payload } : action.payload;
+      })
+      .addCase(refreshAvatarUrl.fulfilled, (state, action) => {
+        if (state.user) {
+          state.user = { ...state.user, avatarUrl: action.payload.avatarUrl };
+        }
+      })
       .addCase(logout.fulfilled, (state) => {
         state.user = undefined;
         state.token = undefined;
@@ -160,6 +244,9 @@ export const accountActions = {
   initializeAuth,
   completeLogin,
   refreshAccessToken,
+  fetchCurrentUser,
+  updateAvatar,
+  refreshAvatarUrl,
   logout,
   logoutLocal,
 };

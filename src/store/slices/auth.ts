@@ -10,12 +10,22 @@ import type { User } from '../../interfaces/user';
 
 // Legacy UI reads `state.auth.user` (Spotify-shaped User). Keycloak is the source of truth
 // via the `account` slice, so mirror its user into this slice as a compatibility adapter.
+const toLegacyImages = (avatarUrl?: string): User['images'] => {
+  if (!avatarUrl) return undefined;
+  return [
+    { url: avatarUrl, height: 0, width: 0 },
+    { url: avatarUrl, height: 0, width: 0 },
+  ];
+};
+
 const toLegacyUser = (user: AppUser): User => ({
   id: user.id,
   username: user.username,
   fullName: user.fullName,
   display_name: user.fullName || user.username,
   email: user.email,
+  avatarUrl: user.avatarUrl,
+  images: toLegacyImages(user.avatarUrl),
 });
 
 const initialState: { token?: string; playerLoaded: boolean; user?: User; requesting: boolean } = {
@@ -67,6 +77,21 @@ const authSlice = createSlice({
       .addCase(accountActions.refreshAccessToken.fulfilled, (state, action) => {
         if (action.payload.token) state.token = action.payload.token;
         if (action.payload.user) state.user = toLegacyUser(action.payload.user);
+      })
+      .addCase(accountActions.fetchCurrentUser.fulfilled, (state, action) => {
+        state.user = toLegacyUser(action.payload);
+      })
+      .addCase(accountActions.updateAvatar.fulfilled, (state, action) => {
+        state.user = toLegacyUser(action.payload);
+      })
+      .addCase(accountActions.refreshAvatarUrl.fulfilled, (state, action) => {
+        if (state.user) {
+          state.user = {
+            ...state.user,
+            avatarUrl: action.payload.avatarUrl,
+            images: toLegacyImages(action.payload.avatarUrl),
+          };
+        }
       })
       .addCase(accountActions.logout.fulfilled, (state) => {
         state.user = undefined;

@@ -7,4 +7,10 @@ export const profile = {
   Profile: 'Perfil',
   Followers: 'Seguidores',
   'See all': 'Mostrar más',
+  'Change photo': 'Cambiar foto',
+  'Uploading...': 'Subiendo...',
+  'Avatar updated.': 'Avatar actualizado.',
+  'Please choose an image file.': 'Por favor elige un archivo de imagen.',
+  'Image must be 5MB or smaller.': 'La imagen debe ser de 5MB o menos.',
+  'Failed to update avatar. Please try again.': 'Error al actualizar el avatar. Inténtalo de nuevo.',
 };

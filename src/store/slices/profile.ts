@@ -4,13 +4,33 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { userService } from '../../services/users';
 import { playlistService } from '../../services/playlists';
 
-// Interface
+// Interfaces
+import { accountActions } from './account';
 import type { RootState } from '../store';
+import type { AppUser } from '../../interfaces/appUser';
 import type { User } from '../../interfaces/user';
 import type { Track, TrackWithSave } from '../../interfaces/track';
 import type { Artist } from '../../interfaces/artist';
 import type { Pagination } from '../../interfaces/api';
 import type { Playlist } from '../../interfaces/playlists';
+
+const mergeAccountUser = (user: User, accountUser: AppUser): User => {
+  const avatarUrl = accountUser.avatarUrl;
+  return {
+    ...user,
+    username: accountUser.username,
+    fullName: accountUser.fullName,
+    display_name: accountUser.fullName || accountUser.username,
+    email: accountUser.email,
+    avatarUrl,
+    images: avatarUrl
+      ? [
+          { url: avatarUrl, height: 0, width: 0 },
+          { url: avatarUrl, height: 0, width: 0 },
+        ]
+      : user.images,
+  };
+};
 
 const initialState: {
   user: User | null;
@@ -172,6 +192,26 @@ const profileSlice = createSlice({
       state.user = action.payload[0];
       state.playlists = action.payload[1];
       state.following = action.payload[2];
+    });
+    builder.addCase(accountActions.fetchCurrentUser.fulfilled, (state, action) => {
+      if (!state.user) return;
+      state.user = mergeAccountUser(state.user, action.payload);
+    });
+    builder.addCase(accountActions.updateAvatar.fulfilled, (state, action) => {
+      if (!state.user) return;
+      state.user = mergeAccountUser(state.user, action.payload);
+    });
+    builder.addCase(accountActions.refreshAvatarUrl.fulfilled, (state, action) => {
+      if (!state.user) return;
+      const avatarUrl = action.payload.avatarUrl;
+      state.user = {
+        ...state.user,
+        avatarUrl,
+        images: [
+          { url: avatarUrl, height: 0, width: 0 },
+          { url: avatarUrl, height: 0, width: 0 },
+        ],
+      };
     });
     builder.addCase(fetchMyArtists.fulfilled, (state, action) => {
       state.artists = action.payload;

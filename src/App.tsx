@@ -22,6 +22,7 @@ import { Provider } from 'react-redux';
 import { uiActions } from './store/slices/ui';
 import { PersistGate } from 'redux-persist/integration/react';
 import { accountActions } from './store/slices/account';
+import { getTokenExpiry } from './auth/jwt';
 import { persistor, store, useAppDispatch, useAppSelector } from './store/store';
 
 // Pages
@@ -66,10 +67,40 @@ window.addEventListener('resize', () => {
 const AuthBootstrap: FC<{ children: ReactElement }> = ({ children }) => {
   const dispatch = useAppDispatch();
   const initialized = useAppSelector((state) => state.account.initialized);
+  const token = useAppSelector((state) => state.account.token);
+  const userId = useAppSelector((state) => state.account.user?.id);
 
   useEffect(() => {
     dispatch(accountActions.initializeAuth());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (initialized && token && userId) {
+      void dispatch(accountActions.fetchCurrentUser());
+    }
+  }, [dispatch, initialized, token, userId]);
+
+  useEffect(() => {
+    if (!initialized || !token) return undefined;
+
+    const expiry = getTokenExpiry(token);
+    if (!expiry) return undefined;
+
+    const delay = Math.max(0, Math.min(expiry - Date.now() - 60_000, 2_147_483_647));
+    const timer = window.setTimeout(() => {
+      dispatch(accountActions.refreshAccessToken())
+        .unwrap()
+        .catch(() => {
+          void dispatch(accountActions.logoutLocal());
+          const path = `${window.location.pathname}${window.location.search}`;
+          if (!path.startsWith('/login') && !path.startsWith('/auth/callback')) {
+            window.location.assign('/login');
+          }
+        });
+    }, delay);
+
+    return () => window.clearTimeout(timer);
+  }, [dispatch, initialized, token]);
 
   return <Spinner loading={!initialized}>{children}</Spinner>;
 };

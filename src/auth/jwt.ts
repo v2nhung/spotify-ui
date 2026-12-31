@@ -23,15 +23,27 @@ const decodeUtf8 = (binary: string) => {
   return new TextDecoder().decode(bytes);
 };
 
-export const decodeAppUser = (token?: string | null): AppUser | null => {
+const decodeClaims = (token?: string | null): KeycloakClaims | null => {
   if (!token) return null;
 
   try {
     const payload = token.split('.')[1];
     if (!payload) return null;
+    return JSON.parse(decodeUtf8(decodeBase64Url(payload))) as KeycloakClaims;
+  } catch {
+    return null;
+  }
+};
 
-    const claims = JSON.parse(decodeUtf8(decodeBase64Url(payload))) as KeycloakClaims;
-    if (!claims.sub) return null;
+export const getTokenExpiry = (token?: string | null): number | undefined => {
+  const exp = decodeClaims(token)?.exp;
+  return exp ? exp * 1000 : undefined;
+};
+
+export const decodeAppUser = (token?: string | null): AppUser | null => {
+  try {
+    const claims = decodeClaims(token);
+    if (!claims?.sub) return null;
     if (claims.exp && claims.exp * 1000 <= Date.now()) return null;
 
     return {

@@ -2,17 +2,49 @@
 import ColorThief from '../../node_modules/colorthief/dist/color-thief.mjs';
 
 /* eslint-disable eqeqeq */
-function loadImage(src: string): Promise<HTMLImageElement> {
+const DEFAULT_COLOR = '#000000';
+
+const loadImageDirect = (src: string): Promise<HTMLImageElement> => {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = 'Anonymous';
-    img.addEventListener('load', () => {
-      resolve(img);
-    });
-    img.addEventListener('error', reject);
+    img.addEventListener('load', () => resolve(img));
+    img.addEventListener('error', () => reject(new Error('Failed to load image')));
     img.src = src;
   });
-}
+};
+
+// Fetch the image with `cache: 'reload'` and read it through a blob URL so a previously cached
+// response without CORS headers (or a strict `crossOrigin` image load) cannot poison the request.
+const loadImage = async (src: string): Promise<HTMLImageElement> => {
+  try {
+    const response = await fetch(src, {
+      mode: 'cors',
+      credentials: 'omit',
+      cache: 'reload',
+    });
+    if (!response.ok) {
+      throw new Error(`Image request failed with status ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    const objectUrl = URL.createObjectURL(blob);
+
+    return await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.addEventListener('load', () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(img);
+      });
+      img.addEventListener('error', () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Failed to decode image'));
+      });
+      img.src = objectUrl;
+    });
+  } catch {
+    return loadImageDirect(src);
+  }
+};
 
 function getAverageRGB(imgEl: HTMLImageElement) {
   var blockSize = 5, // only visit every 5 pixels
@@ -69,14 +101,22 @@ function rgbToHex(r: number, g: number, b: number) {
 }
 
 export const getImageAnalysis = async (src: string) => {
-  const img = await loadImage(src);
-  const response = getAverageRGB(img);
-  return rgbToHex(response.r, response.g, response.b);
+  try {
+    const img = await loadImage(src);
+    const response = getAverageRGB(img);
+    return rgbToHex(response.r, response.g, response.b);
+  } catch {
+    return DEFAULT_COLOR;
+  }
 };
 
 export const getImageAnalysis2 = async (src: string) => {
-  const img = await loadImage(src);
-  var colorThief = new ColorThief();
-  // @ts-ignore
-  return rgbToHex(...colorThief.getColor(img));
+  try {
+    const img = await loadImage(src);
+    var colorThief = new ColorThief();
+    // @ts-ignore
+    return rgbToHex(...colorThief.getColor(img));
+  } catch {
+    return DEFAULT_COLOR;
+  }
 };

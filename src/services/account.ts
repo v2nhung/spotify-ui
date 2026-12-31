@@ -16,10 +16,23 @@ export interface UserResponse {
   username: string;
   email: string;
   fullName?: string;
+  avatarUrl?: string;
   roles?: string[];
+}
+
+export interface PresignedUrlResponse {
+  objectKey: string;
+  url: string;
+  expiresInSeconds: number;
 }
 
 const registerUser = (payload: RegisterPayload) =>
   http.post<UserResponse>(`${USERS}/auth/register`, payload);
 
-export const accountService = { registerUser };
+const updateMyAvatar = (objectKey: string) =>
+  http.put<UserResponse>(`${USERS}/users/avatar`, { objectKey });
+
+const getAvatarPresignedUrl = () =>
+  http.get<PresignedUrlResponse>(`${USERS}/users/avatar/presign`);
+
+export const accountService = { registerUser, updateMyAvatar, getAvatarPresignedUrl };

@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Dropdown, Popconfirm, Space } from 'antd';
 import { Link } from 'react-router-dom';
@@ -55,6 +55,32 @@ const Header = ({ opacity }: { opacity: number; title?: string }) => {
     (prev, next) => prev?.id === next?.id
   );
 
+  const avatarUrl =
+    user?.avatarUrl ||
+    (user?.images && user.images.length ? user.images[0].url : ARTISTS_DEFAULT_IMAGE);
+
+  const [imageError, setImageError] = useState(false);
+  const refreshAttemptedRef = useRef(false);
+
+  useEffect(() => {
+    setImageError(false);
+  }, [avatarUrl]);
+
+  useEffect(() => {
+    refreshAttemptedRef.current = false;
+  }, [user?.id]);
+
+  const handleAvatarError = () => {
+    if (!refreshAttemptedRef.current) {
+      refreshAttemptedRef.current = true;
+      void dispatch(accountActions.refreshAvatarUrl())
+        .unwrap()
+        .catch(() => setImageError(true));
+      return;
+    }
+    setImageError(true);
+  };
+
   return (
     <div
       className={`flex r-0 w-full flex-row items-center justify-between bg-gray-900 rounded-t-md z-10`}
@@ -108,9 +134,8 @@ const Header = ({ opacity }: { opacity: number; title?: string }) => {
                   id='user-avatar'
                   alt='User Avatar'
                   style={{ marginTop: -1 }}
-                  src={
-                    user?.images && user.images.length ? user.images[0].url : ARTISTS_DEFAULT_IMAGE
-                  }
+                  src={imageError ? ARTISTS_DEFAULT_IMAGE : avatarUrl}
+                  onError={handleAvatarError}
                 />
               </div>
             </Dropdown>

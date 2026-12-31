@@ -109,6 +109,10 @@ configureHttp(
       return result.token;
     } catch {
       void store.dispatch(accountActions.logoutLocal());
+      const path = `${window.location.pathname}${window.location.search}`;
+      if (!path.startsWith('/login') && !path.startsWith('/auth/callback')) {
+        window.location.assign('/login');
+      }
       return undefined;
     }
   }

@@ -1,12 +1,20 @@
 import axios from './http';
 import { config } from '../config';
 
-import type { User } from '../interfaces/user';
-
 const USERS = config.apiPaths.users;
 
-const fetchUser = () => axios.get<User>(`${USERS}/me`);
+export interface CurrentUserResponse {
+  id: number;
+  keycloakId: string;
+  username: string;
+  email?: string;
+  fullName?: string;
+  avatarUrl?: string;
+  roles?: string[];
+}
+
+const fetchCurrentUser = () => axios.get<CurrentUserResponse>(`${USERS}/users/me`);
 
 export const authService = {
-  fetchUser,
+  fetchCurrentUser,
 };
